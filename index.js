@@ -1,11 +1,12 @@
 import PromptSync from "prompt-sync";
 const prompt = PromptSync({ sigint: true });
+import chalk from "chalk";
 
 // * Game elements/assets constants
 const HAT = "^";
 const HOLE = "O";
-const GRASS = "░";
-const PLAYER = "*";
+const GRASS = chalk.green("░");
+const PLAYER = chalk.red( "*");
 
 // *  UP / DOWN / LEFT / RIGHT / QUIT (DEFAULT) keyboard constants
 const UP = "W";
@@ -24,10 +25,10 @@ const FEEDBACK_QUIT = "You have quit the game.";
 const FEEDBACK_INVALID = "Invalid entry";
 
 // * WIN / LOSE / OUT / QUIT messages constants
-const FEEDBACK_WIN_MSG = "Congratulations, you won!";
-const FEEDBACK_LOSE_MSG = "You fell into a hole. Game over.";
-const FEEDBACK_OUT_MSG = "You stepped out of the platform. Game over.";
-const FEEDBACK_QUIT_MSG = "You quit the game. Thank you for playing.";
+const FEEDBACK_WIN_MSG = "Congratulations, you found the hat, GOOD JOB!!!";
+const FEEDBACK_LOSE_MSG = "You fell into a hole. Game over X(";
+const FEEDBACK_OUT_MSG = "You stepped out of the platform. Game over :( ";
+const FEEDBACK_QUIT_MSG = "You quit the game. Thank you for playing :>";
 
 
 // * MAP ROWS, COLUMNS AND PERCENTAGE
@@ -36,10 +37,13 @@ const COLS = 10;
 const PERCENT = .2;
 
 class Field {
+  score = 0;
+  playerRow = 0;
+  playerCol = 0;
 
   // * constructor, a built-in method of a class (invoked when an object of a class is instantiated)
-  constructor(Field = [[]]) {
-    this.field = Field;
+  constructor(field = [[]]) {
+    this.field = field;
     this.gamePlay = false;
 
   }
@@ -68,30 +72,74 @@ class Field {
 
   //*setHat positions the hat along a random x and y position within field array
 
-    setHat(){
-    const x = Math.floor(Math.random() * (ROWS -1)) + 1; // establish a random position of X in the field
-    const y = Math.floor(Math.random() * (COLS -1)) + 1;// establish a random postion of Y in the field
+  setHat() {
+    const x = Math.floor(Math.random() * (ROWS - 1)) + 1; // establish a random position of X in the field
+    const y = Math.floor(Math.random() * (COLS - 1)) + 1;// establish a random postion of Y in the field
     this.field[x][y] = HAT; // set the HAT along the derived random position this.field[x][y]
   }
 
   //* printField displays the updated status of the field position
-  printField(){
+  printField() {
     this.field.forEach(row => console.log(row.join('')));
   }
 
   // * updateMove displays the move (key) entered by the user
-  updateMove(direction){
+  updateMove(direction) {
+    this.lastMove = direction;
     console.log(direction);
   }
 
-  // !! TODO: updateGame Assessment Challenge
+  // * updateGame Assessment Challenge
   updateGame() {
-    // check the following conditions:
-    //1. whether the player fell into the hole, end the game
-    //2.  whether the player moved out of the map, end the game
-    //3. whether thr player moved to the map, wins the game
-    //4. whether the player moved to a grass spot continue the game
-   
+    this.field[this.playerRow][this.playerCol] = GRASS;
+
+    switch (this.lastMove) {
+      case UP:
+        this.playerRow--;
+        break;
+
+      case DOWN:
+        this.playerRow++;
+        break;
+
+      case LEFT:
+        this.playerCol--;
+        break;
+
+      case RIGHT:
+        this.playerCol++;
+        break;
+
+    }
+
+    // If player moves out of the map, end the game
+    if (
+      this.playerRow < 0 || this.playerRow >= this.field.length || this.playerCol < 0 ||
+      this.playerCol >= this.field[0].length
+    ) {
+      console.log(FEEDBACK_OUT_MSG);
+      this.#end();
+      return;
+    }
+
+    // If player move to hole, hat, grass
+    const pos = this.field[this.playerRow][this.playerCol];
+
+    switch (pos) {
+      case HOLE:
+        console.log(FEEDBACK_LOSE_MSG);
+        this.#end();
+        return;
+
+      case HAT:
+        console.log(FEEDBACK_WIN_MSG);
+        this.#end();
+        return;
+
+      case GRASS:
+        this.field[this.playerRow][this.playerCol] = PLAYER;
+        break;
+    }
   }
 
   //  * start() a public method of the class to start the game
@@ -102,9 +150,9 @@ class Field {
     this.setHat();
 
     while (this.gamePlay) {
-       this.printField();
+      this.printField();
 
-      const input = prompt("Enter (w)up, (s)down, (a)left, (d) right. Press (q) to quit.");
+      const input = prompt("Enter (w)up, (s)down, (a)left, (d)right. Press (q) to quit: ");
       let flagInvalid = false;
       let feedback = "";
 
@@ -138,12 +186,10 @@ class Field {
 
       }
 
-      this.updateMove(feedback);
+      this.updateMove(input.toUpperCase());
 
-      if
-        (!flagInvalid) {
+      if (!flagInvalid) {
         this.updateGame();
-        console.log(this.field)
       }
     }
   }
@@ -157,13 +203,13 @@ class Field {
 // * Generate a new field - using Field's static method: generateField
 const createField = Field.generateField(ROWS, COLS, PERCENT);
 
-// * Generate aa welcome message
-Field.welcomeMsg("****** WELCOME TO FIND YOUR HAT ******\n");
+// * Generate a welcome message
+Field.welcomeMsg("\n****** WELCOME TO FIND YOUR HAT ******\n");
 
 
 // * Create a new instance of the game
 const gameField = new Field(createField);
-console.log(createField);
+
 
 // * Invoke method start(...) from the instance of game object
 gameField.start();
